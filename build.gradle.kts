@@ -13,7 +13,7 @@ buildscript {
 
 plugins {
     kotlin("jvm") version "2.0.21"
-    id("org.jetbrains.intellij.platform") version "2.3.0"
+    id("org.jetbrains.intellij.platform") version "2.20.1"
     id("io.gitlab.arturbosch.detekt") version "1.23.8"
 }
 
