@@ -6,14 +6,14 @@ import org.jetbrains.intellij.platform.gradle.IntelliJPlatformType
 buildscript {
     repositories { mavenCentral() }
     dependencies {
-        classpath("org.commonmark:commonmark:0.23.0")
-        classpath("org.commonmark:commonmark-ext-gfm-tables:0.23.0")
+        classpath("org.commonmark:commonmark:0.33.0")
+        classpath("org.commonmark:commonmark-ext-gfm-tables:0.33.0")
     }
 }
 
 plugins {
     kotlin("jvm") version "2.0.21"
-    id("org.jetbrains.intellij.platform") version "2.3.0"
+    id("org.jetbrains.intellij.platform") version "2.9.0"
     id("io.gitlab.arturbosch.detekt") version "1.23.8"
 }
 
@@ -30,9 +30,9 @@ dependencies {
         intellijIdeaCommunity("2024.3.5")
         bundledPlugin("org.intellij.plugins.markdown")
     }
-    implementation("org.commonmark:commonmark:0.23.0")
-    implementation("org.commonmark:commonmark-ext-gfm-tables:0.23.0")
-    implementation("org.commonmark:commonmark-ext-gfm-strikethrough:0.23.0")
+    implementation("org.commonmark:commonmark:0.33.0")
+    implementation("org.commonmark:commonmark-ext-gfm-tables:0.33.0")
+    implementation("org.commonmark:commonmark-ext-gfm-strikethrough:0.33.0")
 
     testImplementation(kotlin("test"))
     testImplementation("junit:junit:4.13.2")
