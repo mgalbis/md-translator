@@ -1,0 +1,16 @@
+<idea-plugin>
+    <id>io.github.mgalbis.mdtranslator</id>
+    <name>MdTranslator</name>
+    <vendor>mgalbis</vendor>
+
+    <depends>com.intellij.modules.platform</depends>
+    <depends>org.intellij.plugins.markdown</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <fileEditorProvider implementation="io.github.mgalbis.mdtranslator.TranslatedPreviewFileEditorProvider"/>
+        <applicationConfigurable parentId="tools"
+                                 instance="io.github.mgalbis.mdtranslator.MdTranslatorConfigurable"
+                                 id="io.github.mgalbis.mdtranslator.settings"
+                                 displayName="MdTranslator"/>
+    </extensions>
+</idea-plugin>
