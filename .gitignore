@@ -1,0 +1,39 @@
+### Build output ###
+build/
+out/
+target/
+
+### Gradle ###
+.gradle/
+.intellijPlatform/
+!gradle/wrapper/gradle-wrapper.jar
+
+### Kotlin ###
+.kotlin/
+
+### IntelliJ IDEA ###
+.idea/*
+!.idea/runConfigurations/
+*.iws
+*.iml
+*.ipr
+
+### Eclipse ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### VS Code ###
+.vscode/
+
+### OS ###
+.DS_Store
+Thumbs.db
+
+### Local secrets ###
+.env
+*.local
