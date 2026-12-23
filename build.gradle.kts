@@ -7,7 +7,7 @@ buildscript {
     repositories { mavenCentral() }
     dependencies {
         classpath("org.commonmark:commonmark:0.23.0")
-        classpath("org.commonmark:commonmark-ext-gfm-tables:0.23.0")
+        classpath("org.commonmark:commonmark-ext-gfm-tables:0.33.0")
     }
 }
 
@@ -31,7 +31,7 @@ dependencies {
         bundledPlugin("org.intellij.plugins.markdown")
     }
     implementation("org.commonmark:commonmark:0.23.0")
-    implementation("org.commonmark:commonmark-ext-gfm-tables:0.23.0")
+    implementation("org.commonmark:commonmark-ext-gfm-tables:0.33.0")
     implementation("org.commonmark:commonmark-ext-gfm-strikethrough:0.23.0")
 
     testImplementation(kotlin("test"))
