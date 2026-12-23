@@ -4,6 +4,15 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # Kotlin, Gradle and detekt are coupled to each other and to the IDE's bundled Kotlin: bump them together, manually.
+      - dependency-name: "org.jetbrains.kotlin.jvm"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "gradle"
+        update-types: ["version-update:semver-major"]
+      # 2.10+ of the IntelliJ Platform Gradle Plugin require Gradle 8.13+ (2.20 requires Gradle 9).
+      - dependency-name: "org.jetbrains.intellij.platform"
+        versions: [">=2.10.0"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
