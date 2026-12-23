@@ -1,0 +1,11 @@
+# Overrides on top of detekt's default configuration (buildUponDefaultConfig = true).
+build:
+  maxIssues: 0
+
+style:
+  MagicNumber:
+    active: false
+  MaxLineLength:
+    maxLineLength: 140
+  ReturnCount:
+    max: 4

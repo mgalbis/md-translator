@@ -1,6 +1,7 @@
 import org.commonmark.ext.gfm.tables.TablesExtension
 import org.commonmark.parser.Parser
 import org.commonmark.renderer.html.HtmlRenderer
+import org.jetbrains.intellij.platform.gradle.IntelliJPlatformType
 
 buildscript {
     repositories { mavenCentral() }
@@ -13,6 +14,7 @@ buildscript {
 plugins {
     kotlin("jvm") version "2.0.21"
     id("org.jetbrains.intellij.platform") version "2.3.0"
+    id("io.gitlab.arturbosch.detekt") version "1.23.8"
 }
 
 group = "io.github.mgalbis"
@@ -38,6 +40,12 @@ dependencies {
 
 kotlin { jvmToolchain(21) }
 
+detekt {
+    buildUponDefaultConfig = true
+    config.setFrom(files("config/detekt/detekt.yml"))
+    baseline = file("config/detekt/baseline.xml")
+}
+
 // The plugin description is the README section between the "Plugin description" markers.
 val pluginDescription = providers.fileContents(layout.projectDirectory.file("README.md")).asText.map { md ->
     val section = md.substringAfter("<!-- Plugin description -->", "")
@@ -59,6 +67,12 @@ intellijPlatform {
         ideaVersion {
             sinceBuild = "243"
             untilBuild = provider { null }
+        }
+    }
+    pluginVerification {
+        ides {
+            ide(IntelliJPlatformType.IntellijIdeaCommunity, "2024.3.5")
+            ide(IntelliJPlatformType.IntellijIdeaCommunity, "2025.2.4")
         }
     }
 }

@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:MarkdownTranslator.kt$MarkdownTranslator.Companion$cur.isNotEmpty() &amp;&amp; (heading || (cur.length >= max &amp;&amp; l.isBlank()))</ID>
+    <ID>EmptyElseBlock:MarkdownPreprocessor.kt$MarkdownPreprocessor$if (i &lt; lines.size - 1) out.append('\n')</ID>
+    <ID>EmptyElseBlock:MtChunkTranslator.kt$MarkdownSegmenter$if (j > 0) parts += Part.Lit("|")</ID>
+    <ID>EmptyFunctionBlock:TranslatedPreviewFileEditor.kt$TranslatedPreviewFileEditor${}</ID>
+    <ID>LongParameterList:MarkdownTranslator.kt$MarkdownTranslator$( markdown: String, lang: String, useCache: Boolean = true, concurrency: Int = 4, cancel: CancelToken = CancelToken(), onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }, )</ID>
+    <ID>MaxLineLength:MarkdownTranslatorTest.kt$MarkdownTranslatorTest$val</ID>
+    <ID>MaxLineLength:ProvidersTest.kt$ProvidersTest$assertEquals("a &amp; b &lt;c> \"d\" {{P2}} é", MtChunkTranslator.fromHtml("a &amp;amp; b &amp;lt;c&amp;gt; &amp;quot;d&amp;quot; &lt;span class=\"notranslate\">{{P2}}&lt;/span> &amp;#233;"))</ID>
+    <ID>NestedBlockDepth:MarkdownTranslator.kt$MarkdownTranslator$fun translate( markdown: String, lang: String, useCache: Boolean = true, concurrency: Int = 4, cancel: CancelToken = CancelToken(), onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }, ): TranslationResult</ID>
+    <ID>ThrowsCount:HttpSupport.kt$HttpSupport$fun postJson(url: String, headers: Map&lt;String, String>, body: String, cancel: CancelToken): String</ID>
+    <ID>TooGenericExceptionCaught:TranslatedPreviewFileEditor.kt$TranslatedPreviewFileEditor$e: Throwable</ID>
+    <ID>TooGenericExceptionThrown:HttpSupport.kt$HttpSupport$throw RuntimeException("HTTP ${r.statusCode()} from $url: ${r.body().take(500)}")</ID>
+    <ID>TooGenericExceptionThrown:MarkdownTranslatorTest.kt$MarkdownTranslatorTest$throw RuntimeException("boom")</ID>
+    <ID>TooGenericExceptionThrown:MtChunkTranslator.kt$MtChunkTranslator$throw RuntimeException("Provider returned ${r.size} translations for ${batch.size} segments")</ID>
+    <ID>TooGenericExceptionThrown:OpenAiChatClient.kt$AnthropicChatClient$throw RuntimeException("Unexpected response: ${resp.take(500)}")</ID>
+    <ID>TooGenericExceptionThrown:OpenAiChatClient.kt$GeminiChatClient$throw RuntimeException("Gemini returned no text: ${resp.take(500)}")</ID>
+    <ID>TooGenericExceptionThrown:OpenAiChatClient.kt$OpenAiChatClient$throw RuntimeException("Unexpected response: ${resp.take(500)}")</ID>
+    <ID>TooManyFunctions:TranslatedPreviewFileEditor.kt$TranslatedPreviewFileEditor : UserDataHolderBaseFileEditor</ID>
+  </CurrentIssues>
+</SmellBaseline>
