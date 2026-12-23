@@ -70,6 +70,9 @@ intellijPlatform {
             untilBuild = provider { null }
         }
     }
+    publishing {
+        token = providers.environmentVariable("PUBLISH_TOKEN")
+    }
     pluginVerification {
         ides {
             ide(IntelliJPlatformType.IntellijIdeaCommunity, "2024.3.5")
