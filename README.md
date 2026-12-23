@@ -1,5 +1,13 @@
 # MdTranslator
 
+[![CI](https://github.com/mgalbis/md-translator/actions/workflows/ci.yml/badge.svg)](https://github.com/mgalbis/md-translator/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/mgalbis/md-translator/actions/workflows/codeql.yml/badge.svg)](https://github.com/mgalbis/md-translator/actions/workflows/codeql.yml)
+[![Coverage](https://codecov.io/gh/mgalbis/md-translator/graph/badge.svg)](https://codecov.io/gh/mgalbis/md-translator)
+[![Release](https://img.shields.io/github/v/release/mgalbis/md-translator?display_name=tag&sort=semver)](https://github.com/mgalbis/md-translator/releases/latest)
+[![License: MIT](https://img.shields.io/github/license/mgalbis/md-translator)](LICENSE)
+[![IntelliJ Platform](https://img.shields.io/badge/IntelliJ%20Platform-2024.3%2B-blue?logo=intellijidea)](https://plugins.jetbrains.com/docs/intellij/welcome.html)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
+
 <!-- Plugin description -->
 JetBrains IDE plugin that adds a **Translated Preview** tab to Markdown files, translating them with the
 provider of your choice: LLMs (OpenAI-compatible, Claude, Gemini) or classic translation APIs

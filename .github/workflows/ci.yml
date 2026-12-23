@@ -29,7 +29,14 @@ jobs:
       - name: Static analysis, tests and build
         run: |
           chmod +x gradlew
-          ./gradlew detekt test buildPlugin
+          ./gradlew detekt test koverXmlReport buildPlugin
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v5
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: build/reports/kover/report.xml
+          fail_ci_if_error: false
 
       - name: Upload detekt reports
         if: failure()
