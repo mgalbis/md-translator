@@ -32,7 +32,7 @@ dependencies {
     }
     implementation("org.commonmark:commonmark:0.23.0")
     implementation("org.commonmark:commonmark-ext-gfm-tables:0.23.0")
-    implementation("org.commonmark:commonmark-ext-gfm-strikethrough:0.23.0")
+    implementation("org.commonmark:commonmark-ext-gfm-strikethrough:0.33.0")
 
     testImplementation(kotlin("test"))
     testImplementation("junit:junit:4.13.2")
