@@ -87,7 +87,7 @@ class TranslatedPreviewFileEditor(private val file: VirtualFile) : UserDataHolde
                     if (gen != generation.get()) return@invokeLater
                     show(html)
                     setBusy(false, if (result.untranslatedChunks > 0)
-                        "Done; ${result.untranslatedChunks} chunk(s) left untranslated (model altered placeholders)" else "Done")
+                        "Done; ${result.untranslatedChunks} chunk(s) left untranslated (incomplete or altered model response)" else "Done")
                 }
             } catch (e: Throwable) {
                 SwingUtilities.invokeLater {

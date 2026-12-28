@@ -97,7 +97,12 @@ class MarkdownTranslator(
         if (useCache) cache.get(key)?.let { return it }
         val expected = MarkdownPreprocessor.tokenIds(chunk).sorted()
         repeat(2) {
-            val raw = client.translate(chunk, lang, cancel)
+            val raw = try {
+                client.translate(chunk, lang, cancel)
+            } catch (e: IncompleteResponseException) {
+                logger.warn("Chunk left untranslated: ${e.message}")
+                return null // asking again for the same chunk would most likely stop at the same place
+            }
             val out = stripWrappingFence(raw).trim('\n').let {
                 chunk.takeWhile { c -> c == '\n' } + it + chunk.takeLastWhile { c -> c == '\n' }
             }
@@ -117,14 +122,23 @@ class MarkdownTranslator(
     }
 
     companion object {
-        /** Splits at headings, and at blank lines once a chunk grows past [max] chars. */
+        private val logger = System.getLogger(MarkdownTranslator::class.java.name)
+        private fun System.Logger.warn(msg: String) = log(System.Logger.Level.WARNING, msg)
+
+        /**
+         * Splits at headings, and at blank lines once a chunk grows past [max] chars.
+         * Text with no such boundary is split between lines at twice [max].
+         */
         fun chunk(text: String, max: Int = 4000): List<String> {
             val lines = text.split(Regex("(?<=\n)")).filter { it.isNotEmpty() }
             val chunks = ArrayList<String>()
             val cur = StringBuilder()
             for (l in lines) {
                 val heading = Regex("""^#{1,6}\s""").containsMatchIn(l)
-                if (cur.isNotEmpty() && (heading || (cur.length >= max && l.isBlank()))) {
+                val tooLong = cur.length + l.length > max * 2
+                val paragraphEnd = cur.length >= max && l.isBlank()
+                val boundary = heading || tooLong || paragraphEnd
+                if (cur.isNotEmpty() && boundary) {
                     chunks += cur.toString(); cur.setLength(0)
                 }
                 cur.append(l)

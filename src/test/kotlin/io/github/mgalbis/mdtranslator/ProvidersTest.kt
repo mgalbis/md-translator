@@ -60,10 +60,11 @@ class ProvidersTest {
         assertEquals("https://api-free.deepl.com/v2/translate", c.endpoint())
         assertEquals("https://api.deepl.com/v2/translate", DeepLClient("key").endpoint())
         assertEquals("EN-US", DeepLClient.targetCode("en")); assertEquals("ES", DeepLClient.targetCode("es"))
-        // Real HTTP check through a client pointing at the fake server:
-        val http = HttpSupport()
-        val resp = http.postJson(f.url + "/v2/translate", mapOf("Authorization" to "DeepL-Auth-Key k"), "{}", none)
-        assertTrue(resp.contains("hola")); assertEquals("DeepL-Auth-Key k", f.headers["authorization"])
+        val out = DeepLClient("k", baseUrl = f.url).translate(listOf("hello"), "es", none)
+        assertEquals(listOf("hola"), out)
+        assertEquals("/v2/translate", f.path); assertEquals("DeepL-Auth-Key k", f.headers["authorization"])
+        val b = JsonParser.parseString(f.body).asJsonObject
+        assertEquals("ES", b["target_lang"].asString); assertEquals("html", b["tag_handling"].asString)
     }
 
     @Test fun azure() = withFake({ """[{"translations":[{"text":"uno","to":"es"}]},{"translations":[{"text":"dos","to":"es"}]}]""" }) { f ->

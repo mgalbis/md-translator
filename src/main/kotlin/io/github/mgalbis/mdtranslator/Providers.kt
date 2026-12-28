@@ -78,7 +78,8 @@ object ProviderFactory {
             Provider.ANTHROPIC -> LlmChunkTranslator(AnthropicChatClient(cfg.field("baseUrl"), key, cfg.field("model"), http))
             Provider.GEMINI -> LlmChunkTranslator(GeminiChatClient(cfg.field("baseUrl"), key, cfg.field("model"), http))
             Provider.GOOGLE -> MtChunkTranslator(GoogleTranslateClient(cfg.field("baseUrl"), key, http))
-            Provider.DEEPL -> MtChunkTranslator(DeepLClient(key, http))
+            // No "baseUrl" setting is exposed for DeepL; the override only comes from tests.
+            Provider.DEEPL -> MtChunkTranslator(DeepLClient(key, http, cfg.fields["baseUrl"]))
             Provider.AZURE -> MtChunkTranslator(AzureTranslatorClient(cfg.field("endpoint"), key, cfg.field("region"), http))
             Provider.LIBRETRANSLATE -> MtChunkTranslator(LibreTranslateClient(cfg.field("baseUrl"), key, http))
         }

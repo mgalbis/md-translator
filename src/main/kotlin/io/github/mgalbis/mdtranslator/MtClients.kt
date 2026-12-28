@@ -2,7 +2,6 @@ package io.github.mgalbis.mdtranslator
 
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
-import com.google.gson.JsonParser
 import java.net.URLEncoder
 
 /** Classic machine-translation API: translates a batch of HTML fragments. */
@@ -24,15 +23,25 @@ class GoogleTranslateClient(
         }
         val resp = http.postJson("${baseUrl.trim().trimEnd('/')}/language/translate/v2",
             mapOf("X-goog-api-key" to apiKey), body.toString(), cancel)
-        return JsonParser.parseString(resp).asJsonObject.getAsJsonObject("data").getAsJsonArray("translations")
-            .map { it.asJsonObject.get("translatedText").asString }
+        return parseResponse(resp) { json ->
+            json.asJsonObject.getAsJsonObject("data").getAsJsonArray("translations")
+                .map { it.asJsonObject.get("translatedText").asString }
+        }
     }
 }
 
 /** DeepL API (Free keys end in ":fx" and use the api-free host). */
-class DeepLClient(private val apiKey: String, private val http: HttpSupport = HttpSupport()) : MtClient {
+class DeepLClient(
+    private val apiKey: String, private val http: HttpSupport = HttpSupport(),
+    /** Overrides the host that is otherwise chosen from the key; used to test against a fake server. */
+    private val baseUrl: String? = null,
+) : MtClient {
     override val maxBatch = 50
-    fun endpoint() = (if (apiKey.trim().endsWith(":fx")) "https://api-free.deepl.com" else "https://api.deepl.com") + "/v2/translate"
+    fun endpoint(): String {
+        val host = baseUrl?.trim()?.trimEnd('/')
+            ?: if (apiKey.trim().endsWith(":fx")) "https://api-free.deepl.com" else "https://api.deepl.com"
+        return "$host/v2/translate"
+    }
 
     override fun translate(htmlTexts: List<String>, lang: String, cancel: CancelToken): List<String> {
         val body = JsonObject().apply {
@@ -40,8 +49,9 @@ class DeepLClient(private val apiKey: String, private val http: HttpSupport = Ht
             addProperty("tag_handling", "html")
         }
         val resp = http.postJson(endpoint(), mapOf("Authorization" to "DeepL-Auth-Key ${apiKey.trim()}"), body.toString(), cancel)
-        return JsonParser.parseString(resp).asJsonObject.getAsJsonArray("translations")
-            .map { it.asJsonObject.get("text").asString }
+        return parseResponse(resp) { json ->
+            json.asJsonObject.getAsJsonArray("translations").map { it.asJsonObject.get("text").asString }
+        }
     }
 
     companion object {
@@ -70,8 +80,9 @@ class AzureTranslatorClient(
         }
         val body = JsonArray().apply { htmlTexts.forEach { add(JsonObject().apply { addProperty("Text", it) }) } }
         val resp = http.postJson(url, headers, body.toString(), cancel)
-        return JsonParser.parseString(resp).asJsonArray
-            .map { it.asJsonObject.getAsJsonArray("translations")[0].asJsonObject.get("text").asString }
+        return parseResponse(resp) { json ->
+            json.asJsonArray.map { it.asJsonObject.getAsJsonArray("translations")[0].asJsonObject.get("text").asString }
+        }
     }
 
     companion object {
@@ -96,7 +107,9 @@ class LibreTranslateClient(
             if (apiKey.isNotBlank()) addProperty("api_key", apiKey)
         }
         val resp = http.postJson("${baseUrl.trim().trimEnd('/')}/translate", emptyMap(), body.toString(), cancel)
-        val t = JsonParser.parseString(resp).asJsonObject.get("translatedText")
-        return if (t.isJsonArray) t.asJsonArray.map { it.asString } else listOf(t.asString)
+        return parseResponse(resp) { json ->
+            val t = json.asJsonObject.get("translatedText")
+            if (t.isJsonArray) t.asJsonArray.map { it.asString } else listOf(t.asString)
+        }
     }
 }
