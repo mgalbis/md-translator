@@ -8,7 +8,7 @@ import java.time.Duration
 import java.util.concurrent.CancellationException
 import java.util.concurrent.ExecutionException
 
-/** Cancellable JSON POST with retry/backoff on 429/502/503/504. Shared by all providers. */
+/** Cancellable JSON POST with retry/backoff on 429/500/502/503/504/529. Shared by all providers. */
 class HttpSupport {
     private val http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build()
 
@@ -31,7 +31,8 @@ class HttpSupport {
             } catch (e: InterruptedException) {
                 throw CancellationException("Translation cancelled")
             } finally { reg.close() }
-            if (r.statusCode() in RETRYABLE && attempt < MAX_RETRIES) {
+            val mayRetry = r.headers().firstValue("x-should-retry").orElse("") != "false"
+            if (r.statusCode() in RETRYABLE && mayRetry && attempt < MAX_RETRIES) {
                 val wait = r.headers().firstValue("Retry-After").map { it.trim().toLongOrNull() }.orElse(null)
                     ?.let { it.coerceIn(0, 30) * 1000 } ?: (1000L shl attempt)
                 attempt++
@@ -46,7 +47,7 @@ class HttpSupport {
     }
 
     private companion object {
-        val RETRYABLE = setOf(429, 502, 503, 504)
+        val RETRYABLE = setOf(429, 500, 502, 503, 504, 529)
         const val MAX_RETRIES = 3
     }
 }

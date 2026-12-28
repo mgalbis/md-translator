@@ -1,10 +1,27 @@
 package io.github.mgalbis.mdtranslator
 
 import com.google.gson.JsonArray
+import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 
 data class EndpointConfig(val baseUrl: String, val apiKey: String, val model: String)
+
+/** The model stopped before finishing, so its text must be neither shown as a translation nor cached. */
+class IncompleteResponseException(reason: String) : RuntimeException("Incomplete response: $reason")
+
+/** Parses [resp] with [extract]; any unexpected shape becomes an error that quotes the response. */
+internal fun <T : Any> parseResponse(resp: String, extract: (JsonElement) -> T?): T {
+    val result = runCatching { extract(JsonParser.parseString(resp)) }
+    val failure = result.exceptionOrNull()
+    if (failure is IncompleteResponseException) throw failure
+    return result.getOrNull() ?: throw unexpected(resp, failure)
+}
+
+private fun unexpected(resp: String, cause: Throwable? = null) =
+    RuntimeException("Unexpected response: ${resp.take(500)}", cause)
+
+private fun JsonObject.stringOrNull(name: String) = get(name)?.takeUnless { it.isJsonNull }?.asString
 
 private fun msg(role: String, content: String) =
     JsonObject().apply { addProperty("role", role); addProperty("content", content) }
@@ -25,11 +42,12 @@ class OpenAiChatClient(private val cfg: EndpointConfig, private val http: HttpSu
         }
         val headers = if (cfg.apiKey.isNotBlank()) mapOf("Authorization" to "Bearer ${cfg.apiKey}") else emptyMap()
         val resp = http.postJson(endpoint(), headers, body.toString(), cancel)
-        val content = JsonParser.parseString(resp).asJsonObject
-            .getAsJsonArray("choices")?.firstOrNull()?.asJsonObject
-            ?.getAsJsonObject("message")?.get("content")
-        if (content == null || content.isJsonNull) throw RuntimeException("Unexpected response: ${resp.take(500)}")
-        return content.asString
+        return parseResponse(resp) { json ->
+            val choice = json.asJsonObject.getAsJsonArray("choices")?.firstOrNull()?.asJsonObject
+            val reason = choice?.stringOrNull("finish_reason")
+            if (reason == "length" || reason == "content_filter") throw IncompleteResponseException(reason)
+            choice?.getAsJsonObject("message")?.stringOrNull("content")
+        }
     }
 }
 
@@ -55,11 +73,18 @@ class AnthropicChatClient(
             mapOf("x-api-key" to apiKey, "anthropic-version" to "2023-06-01"),
             body.toString(), cancel,
         )
-        val text = JsonParser.parseString(resp).asJsonObject.getAsJsonArray("content")
-            ?.mapNotNull { it.asJsonObject.takeIf { b -> b.get("type")?.asString == "text" }?.get("text")?.asString }
-            ?.joinToString("")
-        if (text.isNullOrEmpty()) throw RuntimeException("Unexpected response: ${resp.take(500)}")
-        return text
+        return parseResponse(resp) { json ->
+            val root = json.asJsonObject
+            val reason = root.stringOrNull("stop_reason")
+            if (reason in INCOMPLETE) throw IncompleteResponseException(reason!!)
+            root.getAsJsonArray("content")
+                ?.mapNotNull { it.asJsonObject.takeIf { b -> b.stringOrNull("type") == "text" }?.stringOrNull("text") }
+                ?.joinToString("")?.ifEmpty { null }
+        }
+    }
+
+    private companion object {
+        val INCOMPLETE = setOf("max_tokens", "model_context_window_exceeded", "refusal")
     }
 }
 
@@ -79,10 +104,12 @@ class GeminiChatClient(
             add("contents", JsonArray().apply { add(parts(user).apply { addProperty("role", "user") }) })
         }
         val resp = http.postJson(endpoint(), mapOf("x-goog-api-key" to apiKey), body.toString(), cancel)
-        val text = JsonParser.parseString(resp).asJsonObject.getAsJsonArray("candidates")
-            ?.firstOrNull()?.asJsonObject?.getAsJsonObject("content")?.getAsJsonArray("parts")
-            ?.mapNotNull { it.asJsonObject.get("text")?.asString }?.joinToString("")
-        if (text.isNullOrEmpty()) throw RuntimeException("Gemini returned no text: ${resp.take(500)}")
-        return text
+        return parseResponse(resp) { json ->
+            val candidate = json.asJsonObject.getAsJsonArray("candidates")?.firstOrNull()?.asJsonObject
+            val reason = candidate?.stringOrNull("finishReason")
+            if (reason != null && reason != "STOP") throw IncompleteResponseException(reason)
+            candidate?.getAsJsonObject("content")?.getAsJsonArray("parts")
+                ?.mapNotNull { it.asJsonObject.stringOrNull("text") }?.joinToString("")?.ifEmpty { null }
+        }
     }
 }
