@@ -46,9 +46,13 @@ sets how many chunks are translated at once; lower it if the API rate-limits you
 - The document is split at headings (and by size) into chunks that are translated in parallel and reassembled in order.
 - Content that must not change is never sent to the provider: front matter, fenced code blocks, inline code,
   `$$ ... $$` math blocks, link destinations and bare URLs. LLMs receive the Markdown with placeholders in their
-  place; classic MT engines receive only plain text.
+  place; classic MT engines receive only the text to translate.
+- DeepL also receives each section as context (not translated or billed). To find the document language, its longest
+  sentences are translated first; those translations are reused and the detected language is sent with the rest.
+  A document with no long sentence costs up to about 500 extra characters for the detection.
 - If a placeholder comes back altered, the chunk is retried once and then left untranslated (shown in the status bar).
-- Transient HTTP errors (429/502/503/504) are retried with backoff.
+  A response cut short or blocked by the model also leaves the chunk untranslated, and is not cached.
+- Transient HTTP errors (429/500/502/503/504/529) are retried with backoff.
 - Translations are cached per chunk on disk, so after an edit only the changed chunks are translated again.
 
 ## Requirements
