@@ -1,5 +1,7 @@
 package io.github.mgalbis.mdtranslator
 
+import com.google.gson.JsonParser
+import java.nio.file.Files
 import java.util.concurrent.CancellationException
 import kotlin.test.Ignore
 import kotlin.test.Test
@@ -128,8 +130,52 @@ class ProviderIntegrationTest {
             FakeServer { r, _ -> happyReply(p, r) }.use { s ->
                 val r = run(configFor(p, s.url), text)
                 assertEquals(text.replace("item", "ITEM"), r.markdown)
-                assertEquals((230 + max - 1) / max, s.requests.size, "$p")
+                val detection = if (p == Provider.DEEPL) 1 else 0
+                assertEquals((230 + max - 1) / max + detection, s.requests.size, "$p")
             }
+        }
+    }
+
+    @Test fun deeplSendsTheSectionAsContext() {
+        FakeServer { r, _ -> happyReply(Provider.DEEPL, r) }.use { s ->
+            run(configFor(Provider.DEEPL, s.url), "## Providers\n\n| Kind | `id` |\n|---|---|\n| LLM | x |\n")
+            val body = JsonParser.parseString(s.requests.last().body).asJsonObject
+            val context = body["context"].asString
+            assertTrue("## Providers" in context && "| Kind |" in context, context)
+            assertTrue("{{P" !in context, context)
+        }
+    }
+
+    @Test fun deeplReusesTheSampleTranslationAndStatesTheLanguage() {
+        val file = Files.createTempDirectory("mdt").resolve("cache.json")
+        val sentence = "This is clearly the longest sentence of the whole document."
+        val text = "## Kind\n\n$sentence\n"
+        FakeServer { r, _ -> happyReply(Provider.DEEPL, r) }.use { s ->
+            val cfg = configFor(Provider.DEEPL, s.url)
+            fun translate(md: String, useCache: Boolean = true) =
+                MarkdownTranslator(ProviderFactory.create(cfg), ChunkCache(file = file), cfg.cacheScope())
+                    .translate(md, "es", useCache).markdown
+            fun body(i: Int) = JsonParser.parseString(s.requests[i].body).asJsonObject
+            fun sent(i: Int) = body(i).getAsJsonArray("text").map { it.asString }
+
+            val expected = "## KIND\n\n${sentence.uppercase()}\n"
+            assertEquals(expected, translate(text))
+            assertEquals(2, s.requests.size)
+            assertEquals(listOf(sentence), sent(0))
+            assertTrue(!body(0).has("source_lang"))
+            assertEquals(listOf("Kind"), sent(1), "the sample is not sent again")
+            assertEquals("EN", body(1)["source_lang"].asString)
+
+            assertEquals(expected, translate(text))
+            assertEquals(2, s.requests.size, "everything comes from the cache")
+
+            translate("$text\n- More\n")
+            assertEquals(listOf("Kind", "More"), sent(2), "after an edit the sample sentence is still not resent")
+            assertEquals(3, s.requests.size)
+
+            assertEquals(expected, translate(text, useCache = false))
+            assertEquals(5, s.requests.size, "a refresh translates everything again, each text once")
+            assertEquals(listOf("Kind"), sent(4))
         }
     }
 

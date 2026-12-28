@@ -86,7 +86,7 @@ fun happyReply(p: Provider, rec: Recorded): Reply {
         Provider.GOOGLE -> obj("data" to obj("translations" to arr(
             json.asJsonObject.getAsJsonArray("q").map { obj("translatedText" to shout(it.asString)) })))
         Provider.DEEPL -> obj("translations" to arr(
-            json.asJsonObject.getAsJsonArray("text").map { obj("text" to shout(it.asString)) }))
+            json.asJsonObject.getAsJsonArray("text").map { obj("text" to shout(it.asString), "detected_source_language" to "EN") }))
         Provider.AZURE -> arr(json.asJsonArray.map {
             obj("translations" to arr(listOf(obj("text" to shout(it.asJsonObject["Text"].asString), "to" to "es"))))
         })

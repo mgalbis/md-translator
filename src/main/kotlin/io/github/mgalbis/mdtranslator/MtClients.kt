@@ -4,10 +4,27 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import java.net.URLEncoder
 
+/** Optional help for an engine: surrounding [context] and the [source] language of the document. */
+data class Hints(val context: String = "", val source: String? = null)
+
+/** Translations plus the [source] language the engine detected, if it said. */
+class Detected(val translations: List<String>, val source: String?)
+
 /** Classic machine-translation API: translates a batch of HTML fragments. */
 interface MtClient {
     val maxBatch: Int
     fun translate(htmlTexts: List<String>, lang: String, cancel: CancelToken): List<String>
+
+    /** Engines that have no use for [hints] ignore them. */
+    fun translate(htmlTexts: List<String>, lang: String, cancel: CancelToken, hints: Hints): List<String> =
+        translate(htmlTexts, lang, cancel)
+
+    /** Whether [translateDetecting] is supported. */
+    val detectsSource: Boolean get() = false
+
+    /** Translates without stating a source language and reports the one detected for the first text. */
+    fun translateDetecting(htmlTexts: List<String>, lang: String, cancel: CancelToken, context: String): Detected =
+        Detected(translate(htmlTexts, lang, cancel), null)
 }
 
 private fun strings(list: List<String>) = JsonArray().apply { list.forEach { add(it) } }
@@ -43,15 +60,37 @@ class DeepLClient(
         return "$host/v2/translate"
     }
 
-    override fun translate(htmlTexts: List<String>, lang: String, cancel: CancelToken): List<String> {
-        val body = JsonObject().apply {
-            add("text", strings(htmlTexts)); addProperty("target_lang", targetCode(lang))
-            addProperty("tag_handling", "html")
+    override val detectsSource = true
+
+    override fun translateDetecting(htmlTexts: List<String>, lang: String, cancel: CancelToken, context: String): Detected {
+        val resp = send(htmlTexts, lang, cancel, Hints(context))
+        return parseResponse(resp) { json ->
+            val items = json.asJsonObject.getAsJsonArray("translations").map { it.asJsonObject }
+            val source = items[0].get("detected_source_language")?.asString
+            Detected(items.map { it.get("text").asString }, source?.ifBlank { null })
         }
-        val resp = http.postJson(endpoint(), mapOf("Authorization" to "DeepL-Auth-Key ${apiKey.trim()}"), body.toString(), cancel)
+    }
+
+    override fun translate(htmlTexts: List<String>, lang: String, cancel: CancelToken) =
+        translate(htmlTexts, lang, cancel, Hints())
+
+    override fun translate(htmlTexts: List<String>, lang: String, cancel: CancelToken, hints: Hints): List<String> {
+        val resp = send(htmlTexts, lang, cancel, hints)
         return parseResponse(resp) { json ->
             json.asJsonObject.getAsJsonArray("translations").map { it.asJsonObject.get("text").asString }
         }
+    }
+
+    private fun send(htmlTexts: List<String>, lang: String, cancel: CancelToken, hints: Hints): String {
+        val body = JsonObject().apply {
+            add("text", strings(htmlTexts)); addProperty("target_lang", targetCode(lang))
+            addProperty("tag_handling", "html")
+            // Not translated and not billed by DeepL.
+            if (hints.context.isNotBlank()) addProperty("context", hints.context)
+            hints.source?.let { addProperty("source_lang", it) }
+        }
+        val headers = mapOf("Authorization" to "DeepL-Auth-Key ${apiKey.trim()}")
+        return http.postJson(endpoint(), headers, body.toString(), cancel)
     }
 
     companion object {

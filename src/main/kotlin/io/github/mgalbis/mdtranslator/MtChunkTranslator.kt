@@ -58,19 +58,75 @@ object MarkdownSegmenter {
 }
 
 /** Adapts a [MtClient] to Markdown: segments, protects placeholders with notranslate spans, batches. */
-class MtChunkTranslator(private val client: MtClient, private val maxBatchChars: Int = 20_000) : ChunkTranslator {
+class MtChunkTranslator(
+    private val client: MtClient,
+    private val maxBatchChars: Int = 20_000,
+    private val source: String? = null,
+    /** Translation already obtained for an HTML segment, if any. */
+    private val known: (String) -> String? = { null },
+) : ChunkTranslator {
+    /**
+     * Finds the document language by translating its longest sentences first. Those translations are kept,
+     * so the same text is never sent (and billed) twice.
+     */
+    override fun prepare(text: String, lang: String, memory: Memory, cancel: CancelToken): Prepared {
+        val sample = if (client.detectsSource) sample(text) else emptyList()
+        if (sample.isEmpty()) return Prepared(this, null)
+        val id = sample.joinToString("\n")
+        val fresh = HashMap<String, String>()
+        var detected = memory.get("source-language", id)
+        if (detected == null) {
+            val context = PLACEHOLDER.replace(text, "").take(MAX_CONTEXT_CHARS)
+            val result = client.translateDetecting(sample, lang, cancel, context)
+            checkCount(result.translations, sample)
+            sample.zip(result.translations).forEach { (html, translation) ->
+                fresh[html] = translation
+                memory.put("segment:$lang", html, translation)
+            }
+            detected = result.source?.also { memory.put("source-language", id, it) }
+        }
+        val lookup = { html: String -> fresh[html] ?: memory.get("segment:$lang", html) }
+        return Prepared(MtChunkTranslator(client, maxBatchChars, detected, lookup), detected)
+    }
+
+    /**
+     * Longest sentences, up to about [SAMPLE_CHARS]. Short fragments are left out because they are the ones
+     * that need the language to be known; a document with nothing else is sampled as one joined text.
+     */
+    private fun sample(text: String): List<String> {
+        val texts = MarkdownSegmenter.split(text).texts
+        var chars = 0
+        val sentences = texts.distinct()
+            .filter { PLACEHOLDER.replace(it, "").length >= MIN_SENTENCE_CHARS }
+            .sortedByDescending { it.length }
+            .takeWhile { s -> (chars < SAMPLE_CHARS).also { chars += s.length } }
+            .take(client.maxBatch)
+        if (sentences.isNotEmpty()) return sentences.map(::toHtml)
+        val joined = texts.joinToString("\n") { PLACEHOLDER.replace(it, "").trim() }.take(SAMPLE_CHARS)
+        return if (joined.isBlank()) emptyList() else listOf(toHtml(joined))
+    }
+
+    private fun checkCount(translations: List<String>, sent: List<String>) {
+        check(translations.size == sent.size) {
+            "Provider returned ${translations.size} translations for ${sent.size} segments"
+        }
+    }
+
     override fun translate(chunk: String, lang: String, cancel: CancelToken): String {
         val seg = MarkdownSegmenter.split(chunk)
         if (seg.texts.isEmpty()) return chunk
         val html = seg.texts.map(::toHtml)
-        val out = ArrayList<String>(html.size)
-        for (batch in batches(html)) {
+        val done = HashMap<String, String>()
+        html.forEach { h -> known(h)?.let { done[h] = it } }
+        // The whole section, so that a lone table cell or list item is not translated blind.
+        val context = PLACEHOLDER.replace(chunk, "").take(MAX_CONTEXT_CHARS)
+        for (batch in batches(html.filterNot(done::containsKey))) {
             cancel.check()
-            val r = client.translate(batch, lang, cancel)
-            if (r.size != batch.size) throw RuntimeException("Provider returned ${r.size} translations for ${batch.size} segments")
-            r.mapTo(out, ::fromHtml)
+            val r = client.translate(batch, lang, cancel, Hints(context, source))
+            checkCount(r, batch)
+            batch.zip(r).forEach { (sent, got) -> done[sent] = got }
         }
-        return seg.render(out)
+        return seg.render(html.map { fromHtml(done.getValue(it)) })
     }
 
     private fun batches(items: List<String>): List<List<String>> {
@@ -87,6 +143,9 @@ class MtChunkTranslator(private val client: MtClient, private val maxBatchChars:
     }
 
     companion object {
+        private const val MAX_CONTEXT_CHARS = 10_000
+        private const val SAMPLE_CHARS = 500
+        private const val MIN_SENTENCE_CHARS = 40
         private val PLACEHOLDER = Regex("""\{\{P\d+}}""")
         private val SPAN = Regex("""<span[^>]*>\s*(\{\{\s*P\d+\s*}})\s*</span>""")
         private val TAG = Regex("""</?[a-zA-Z][^>]*>""")
